@@ -121,7 +121,21 @@
     if(/oldfail|notworking|dontplay|broken|bad$/i.test(p.name) && !same) points-=25;
     const type = exact ? (q.text===p.name?'exact_search':'capitalization') : same?'capitalization_or_formatting':
       (q.corrected || typo || (close && !p.slug.startsWith(q.slug)))?'spelling_correction':'partial_search';
-    return {p,points,type};
+    return {p,points,type,close,hits};
+  }
+
+  function bestMatch(matches,q) {
+    const [first,second] = matches;
+    if(!first || q.slug.length<3) return false;
+    const gap = second ? first.points-second.points : Infinity;
+    // A shared series name alone doesn't distinguish editions.
+    if(q.poly && !q.rank && !q.terms.some(w=>/^\d+$/.test(w) ||
+        ['archive','lab','testing','tests','official'].includes(w))) return false;
+    if(q.rank && first.p.name===ranked)
+      return !matches.slice(1).some(({p})=>p.tokens.has('ranked'));
+    if(first.p.slug===q.slug)
+      return !matches.slice(1).some(({p})=>p.slug===q.slug);
+    return gap>=16 && (first.close || (first.hits===q.terms.length && first.points>=32));
   }
 
   const more = el('showMore');
@@ -129,13 +143,14 @@
     const q = queryFor(input.value);
     list.replaceChildren();
     more.hidden=true;
-    el('urlSearchStats').textContent = catalog.size ? catalog.size+' searchable destinations' : '';
+    el('urlSearchStats').textContent = catalog.size>2 ? catalog.size+' pages & projects' : '';
     if(!q.terms.length){ status.textContent='Try a game, a version number or part of a name.'; return; }
     const matches = [...catalog.values()].filter(p=>q.poly || p.path!==original || edited)
       .map(p=>score(p,q)).filter(Boolean)
       .sort((a,b)=>b.points-a.points || b.p.popularity-a.p.popularity ||
         (b.p.updated||'').localeCompare(a.p.updated||'') || a.p.name.localeCompare(b.p.name));
     const count = matches.length;
+    const highlight = bestMatch(matches,q);
     const shown = q.poly ? count : Math.min(limit,count);
     status.textContent = count ? (shown<count ? shown+' of ' : '')+count+(q.poly?' PolyTrack':'')+(count===1?' match':' matches') :
       pending?'Looking for projects…':catalog.size?'No close matches. Try a shorter name or browse all projects.':'Search is unavailable. Try the project directory.';
@@ -144,14 +159,24 @@
       const li=document.createElement('li'), link=document.createElement('a');
       link.href=track(p.path,q.text,type).href;
       const title=document.createElement('strong'), detail=document.createElement('small');
-      title.textContent=p.name;
+      const featured = i===0 && highlight;
+      title.textContent=p.poly ? p.name.replace(/^polytrack/i,'PolyTrack').replace(/-/g,' ') : p.name;
+      const go=document.createElement('span');
+      go.className='go';
+      go.textContent=featured ? 'Open →' : '→';
+      if(featured){
+        link.className='best';
+        const label=document.createElement('span');
+        label.className='label';
+        label.textContent='✦  Best match';
+        link.append(label);
+      }
       const details=[];
-      if(i===0) details.push('Top match');
       if(p.page) details.push('Site page');
       if(p.stars!=null) details.push('★ '+p.stars, p.forks+(p.forks===1?' fork':' forks'));
-      if(p.updated) details.push('Last push '+p.updated.slice(0,10));
+      if(p.updated) details.push(('Updated '+new Date(p.updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})).replaceAll(' ','\u00a0'));
       detail.textContent=details.join('  ·  ') || p.path;
-      link.append(title,detail);
+      link.append(title,detail,go);
       li.append(link);
       list.append(li);
     }
