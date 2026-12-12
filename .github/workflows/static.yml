@@ -9,6 +9,8 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * *"
 
 # Permissions needed for deployment
 permissions:
@@ -30,6 +32,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Refresh project directory and sitemap
+        continue-on-error: true
+        run: node .github/build-directory.mjs
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

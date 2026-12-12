@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project directory and PolyTrack versions | StaticQuasar931</title>
+<meta name="description" content="Browse StaticQuasar931 projects by name, compare PolyTrack versions and find Ranked, the archive, and other browser games.">
+<link rel="canonical" href="https://staticquasar931.github.io/projects.html">
+<link rel="stylesheet" href="/site-theme.css">
+<link rel="stylesheet" href="/accessibility.css">
+<style>
+main{max-width:1060px;margin:auto;padding:24px 5vw 80px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+a{font-weight:650;text-underline-offset:4px;overflow-wrap:anywhere}
+nav a{padding:7px 12px;background:var(--sq-card);border:1px solid var(--sq-line);border-radius:10px;text-decoration:none}
+a:hover,nav a:focus-visible{background:var(--sq-lime)}
+h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:-.04em;margin:28px 0 4px;line-height:1.1}
+section{border-top:1px solid var(--sq-line);margin-top:28px}
+ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));list-style:none;padding:0;gap:10px 24px}
+li a{display:block;padding:4px 0}
+input{width:100%;font:inherit;padding:12px 16px;border-radius:12px;border:1px solid var(--sq-line);margin:8px 0 20px}
+</style>
+</head>
+<body><main id="top">
+<nav aria-label="Site"><a href="/">Home</a><a href="/game-finder.html">Game Finder</a><a href="/site-guide.html">Site guide</a></nav>
+<h1>Project directory</h1>
+<p>Browse by first letter or jump to <a href="/PolyTrack-0.6.3-Ranked/">PolyTrack 0.6.3 Ranked</a>.</p>
+<label for="filter">Filter by project name</label>
+<input id="filter" type="search" disabled placeholder="Try PolyTrack, 063 or Escape Road">
+<nav id="letters" aria-label="Jump to a section">GROUP_LINKS</nav>
+<p id="count" role="status"></p>
+DIRECTORY_LINKS
+<a href="#top">Back to top ↑</a></main>
+<script>
+const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const filter = document.getElementById('filter');
+function update(){
+  const words = filter.value.toLowerCase().match(/[a-z0-9]+/g) || [];
+  let total = 0;
+  for(const section of document.querySelectorAll('section')){
+    let visible = 0;
+    for(const li of section.querySelectorAll('li')){
+      li.hidden = !words.every(w=>clean(li.textContent).includes(w));
+      if(!li.hidden) visible++;
+    }
+    section.hidden = !visible;
+    total += visible;
+  }
+  document.getElementById('letters').style.display = words.length ? 'none' : '';
+  document.getElementById('count').textContent = total+' projects shown';
+}
+filter.addEventListener('input',update);
+filter.disabled=false;
+update();
+</script></body></html>
